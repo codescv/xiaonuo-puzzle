@@ -21,6 +21,7 @@ interface DragSticker {
 }
 
 export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
+  const bedtimeActive = useGameStore((s) => s.bedtimeActive);
   const navigate = useGameStore((s) => s.navigate);
   const markObjectComplete = useGameStore((s) => s.markObjectComplete);
   const unlockSticker = useGameStore((s) => s.unlockSticker);
@@ -36,7 +37,11 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
   const completedRef = useRef(false);
 
   const traySlots = useMemo(() => shuffleArray(level.slots, `obj:${level.id}`), [level]);
-  const isComplete = placedIds.length === level.slots.length;
+  const isComplete = level.slots.length > 0 && level.slots.every((s) => placedIds.includes(s.wordId));
+
+  useEffect(() => {
+    if (bedtimeActive) setDrag(null);
+  }, [bedtimeActive]);
 
   useEffect(() => {
     const clips = level.slots.flatMap((s) => [`word_${s.wordId}`, `phrase_${s.wordId}`]);
@@ -95,7 +100,8 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent, wordId: string) => {
-    if (placedIds.includes(wordId)) return;
+    if (drag || placedIds.includes(wordId)) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     soundEngine.unlock();
     soundEngine.playPickup();
@@ -104,7 +110,11 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
     lastActivityRef.current = Date.now();
     setHintWordId(null);
     setActiveWordId(wordId);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic or cancelled pointer ids
+    }
     setDrag({
       wordId,
       pointerId: e.pointerId,
@@ -178,6 +188,7 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
             aria-label="Restart"
             onClick={() => {
               setPlacedIds([]);
+              setDrag(null);
               setActiveWordId(null);
               setCelebrating(false);
               completedRef.current = false;
@@ -203,8 +214,8 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
 
       <div className="play-workspace">
         <div className="board-column">
-          <div className="board-frame" ref={boardRef} data-testid="object-board">
-            <div className="board-surface">
+          <div className="board-frame">
+            <div className="board-surface" ref={boardRef} data-testid="object-board">
               <img
                 src={level.backdrop}
                 alt={level.title}
@@ -305,7 +316,12 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
                   onPointerDown={(e) => handlePointerDown(e, slot.wordId)}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
-                  onPointerCancel={() => setDrag(null)}
+                  onPointerCancel={(e) => {
+                    if (drag && e.pointerId === drag.pointerId) setDrag(null);
+                  }}
+                  onLostPointerCapture={(e) => {
+                    if (drag && e.pointerId === drag.pointerId) setDrag(null);
+                  }}
                 >
                   <img src={spriteUrl(slot.wordId)} alt={WORDS[slot.wordId]?.display ?? slot.wordId} draggable={false} />
                 </div>

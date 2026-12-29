@@ -63,6 +63,12 @@ test.describe('小诺拼拼宝 — iPad Landscape (1180x820) Full Interactive Fl
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/ipad_04_jigsaw_theater.png` });
 
+    // Regression check: clicking Next must mount a fresh unsolved puzzle (never auto-complete!)
+    await page.getByTestId('next-level-btn').click();
+    await expect(page.getByTestId('jigsaw-tray')).toBeVisible();
+    await expect(page.getByTestId('tray-piece-0')).toBeVisible();
+    await expect(page.getByTestId('next-level-btn')).toHaveCount(0);
+
     // 2. Switch to Bluey Sunny Backyard -> Object Silhouette Mode
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: 'Home' }).click();

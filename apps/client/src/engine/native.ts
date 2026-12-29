@@ -4,8 +4,13 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 interface XiaonuoOtaPlugin {
   getStatus(): Promise<{
     state?: string;
+    syncPhase?: string;
     activeVersion?: string;
     stagedVersion?: string;
+    pendingVersion?: string;
+    syncTargetVersion?: string;
+    syncDownloadedBytes?: number;
+    syncTotalBytes?: number;
     progress?: number;
     bundledVersion?: string;
   }>;
@@ -68,22 +73,28 @@ export async function readPassiveOtaStatus(fallbackVersion: string): Promise<Ota
   try {
     const res = await XiaonuoOta.getStatus();
     const activeVersion = res.activeVersion || res.bundledVersion || fallbackVersion;
-    if (res.state === 'staged' && res.stagedVersion) {
+    const pending = res.pendingVersion || res.stagedVersion;
+    const phase = res.syncPhase || res.state;
+    if (pending && phase !== 'downloading' && phase !== 'checking') {
       return {
         platform,
         activeVersion,
-        statusLine: `v${res.stagedVersion} 已就绪，下次启动生效`,
+        statusLine: `v${pending} 已就绪，下次启动生效`,
       };
     }
-    if (res.state === 'downloading' && res.stagedVersion) {
-      const pct = Math.round((res.progress ?? 0) * 100);
+    if (phase === 'downloading' || phase === 'installing') {
+      const targetVer = res.syncTargetVersion || pending || '';
+      const pct =
+        typeof res.syncTotalBytes === 'number' && res.syncTotalBytes > 0
+          ? Math.round(((res.syncDownloadedBytes ?? 0) / res.syncTotalBytes) * 100)
+          : Math.round((res.progress ?? 0) * 100);
       return {
         platform,
         activeVersion,
-        statusLine: `正在更新 v${res.stagedVersion}… ${pct}%`,
+        statusLine: targetVer ? `正在更新 v${targetVer}… ${pct}%` : `正在更新… ${pct}%`,
       };
     }
-    if (res.state === 'checking') {
+    if (phase === 'checking') {
       return {
         platform,
         activeVersion,

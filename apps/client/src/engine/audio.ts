@@ -31,10 +31,11 @@ class SoundEngine {
     const AudioCtx =
       window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
-    if (!this.ctx) {
+    if (!this.ctx || this.ctx.state === 'closed') {
       this.ctx = new AudioCtx();
     }
-    if (this.ctx.state === 'suspended') {
+    // On iOS WKWebView, locking/backgrounding puts AudioContext into Apple's 'interrupted' state.
+    if (this.ctx.state !== 'running') {
       void this.ctx.resume().catch(() => {});
     }
     return this.ctx;

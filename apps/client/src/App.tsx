@@ -44,8 +44,11 @@ const ParentLockHoldButton: React.FC<{ onTrigger: () => void }> = ({ onTrigger }
     setProgress(0);
   };
 
+  useEffect(() => stop, []);
+
   const start = (e: React.PointerEvent) => {
     e.preventDefault();
+    stop();
     startRef.current = performance.now();
     const duration = 1200;
     const step = (now: number) => {
@@ -387,15 +390,17 @@ export const App: React.FC = () => {
 
       {route.view === 'jigsaw' && (() => {
         const level = JIGSAW_LEVELS.find((l) => l.id === route.levelId);
-        return level ? <JigsawGame level={level} /> : null;
+        return level ? <JigsawGame key={level.id} level={level} /> : null;
       })()}
 
       {route.view === 'objects' && (() => {
         const level = OBJECT_LEVELS.find((l) => l.id === route.levelId);
-        return level ? <ObjectGame level={level} /> : null;
+        return level ? <ObjectGame key={level.id} level={level} /> : null;
       })()}
 
-      {route.view === 'train' && <WordTrainGame worldId={route.worldId} wordIndex={route.wordIndex} />}
+      {route.view === 'train' && (
+        <WordTrainGame key={`${route.worldId}-${route.wordIndex}`} worldId={route.worldId} wordIndex={route.wordIndex} />
+      )}
 
       {route.view === 'album' && <StickerAlbum />}
 

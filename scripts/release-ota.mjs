@@ -3,7 +3,7 @@
  * Build, sign, verify, and optionally publish a Xiaonuo Puzzle Web OTA bundle + manifest.
  *
  * Usage:
- *   node scripts/release-ota.mjs [--out /tmp/sf-ota-out] [--skip-build] [--publish]
+ *   node scripts/release-ota.mjs [--out /tmp/xp-ota-out] [--skip-build] [--publish]
  *                                [--private-key ~/.config/vibe-ota/xiaonuo-puzzle-ota-private.pem]
  *                                [--min-bridge 1] [--repo codescv/xiaonuo-puzzle] [--tag ota-latest]
  *

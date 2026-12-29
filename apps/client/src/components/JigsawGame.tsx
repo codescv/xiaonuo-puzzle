@@ -46,6 +46,7 @@ const DIFFICULTIES: { size: JigsawGridSize; stars: number }[] = [
 
 export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
   const settings = useGameStore((s) => s.settings);
+  const bedtimeActive = useGameStore((s) => s.bedtimeActive);
   const navigate = useGameStore((s) => s.navigate);
   const markJigsawComplete = useGameStore((s) => s.markJigsawComplete);
   const unlockSticker = useGameStore((s) => s.unlockSticker);
@@ -67,6 +68,18 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
   const boardRef = useRef<HTMLDivElement | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
   const completedRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    if (bedtimeActive) setDrag(null);
+  }, [bedtimeActive]);
 
   const specs = useMemo(() => generateJigsawLayout(pieceCount, level.id), [level.id, pieceCount]);
   const trayOrder = useMemo(() => shuffleArray(specs, `tray:${level.id}:${pieceCount}`), [specs, level.id, pieceCount]);
@@ -226,14 +239,19 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
   );
 
   const handlePiecePointerDown = (e: React.PointerEvent, pieceId: number) => {
-    if (placedIds.includes(pieceId) || isComplete) return;
+    if (drag || placedIds.includes(pieceId) || isComplete) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     soundEngine.unlock();
     soundEngine.playPickup();
     void triggerLightHaptic();
     lastActivityRef.current = Date.now();
     setHintPieceId(null);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic or cancelled pointer ids
+    }
     setDrag({
       pieceId,
       pointerId: e.pointerId,
@@ -272,7 +290,8 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
         setJustSnappedId(spec.id);
         soundEngine.playSnap();
         void triggerSnapHaptic();
-        window.setTimeout(() => setJustSnappedId((curr) => (curr === spec.id ? null : curr)), 450);
+        const t = window.setTimeout(() => setJustSnappedId((curr) => (curr === spec.id ? null : curr)), 450);
+        timersRef.current.push(t);
       } else {
         soundEngine.playGentleReturn();
       }
@@ -290,15 +309,15 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
     if (entry?.hasSprite) {
       unlockSticker(wordId);
     }
-    setDiscoveredWords((prev) => {
-      if (prev.includes(wordId)) return prev;
-      const next = [...prev, wordId];
+    if (!discoveredWords.includes(wordId)) {
+      const next = [...discoveredWords, wordId];
+      setDiscoveredWords(next);
       if (next.length === level.hotspots.length) {
         setCelebrating(false);
-        window.setTimeout(() => setCelebrating(true), 40);
+        const t = window.setTimeout(() => setCelebrating(true), 40);
+        timersRef.current.push(t);
       }
-      return next;
-    });
+    }
   };
 
   const worldLevels = useMemo(() => JIGSAW_LEVELS.filter((l) => l.worldId === level.worldId), [level.worldId]);
@@ -362,6 +381,7 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
             aria-label="Restart Puzzle"
             onClick={() => {
               setPlacedIds([]);
+              setDrag(null);
               setDiscoveredWords([]);
               setActiveBannerWord(null);
               setCelebrating(false);
@@ -388,8 +408,8 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
 
       <div className="play-workspace">
         <div className="board-column">
-          <div className="board-frame" ref={boardRef} data-testid="jigsaw-board">
-            <div className="board-surface">
+          <div className="board-frame">
+            <div className="board-surface" ref={boardRef} data-testid="jigsaw-board">
               {/* Ghost underlay or full completed picture */}
               <img
                 src={level.image}
@@ -544,7 +564,12 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
                     onPointerDown={(e) => handlePiecePointerDown(e, spec.id)}
                     onPointerMove={handlePiecePointerMove}
                     onPointerUp={handlePiecePointerUp}
-                    onPointerCancel={() => setDrag(null)}
+                    onPointerCancel={(e) => {
+                      if (drag && e.pointerId === drag.pointerId) setDrag(null);
+                    }}
+                    onLostPointerCapture={(e) => {
+                      if (drag && e.pointerId === drag.pointerId) setDrag(null);
+                    }}
                   >
                     {bmp ? <img src={bmp.dataUrl} alt={`piece ${spec.id + 1}`} draggable={false} /> : null}
                   </div>

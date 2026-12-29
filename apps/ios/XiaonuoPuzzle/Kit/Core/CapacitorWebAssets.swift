@@ -88,19 +88,13 @@ public struct CapacitorWebAssetResolver: Sendable {
     let fm = FileManager.default
     var isDir: ObjCBool = false
     for root in roots {
+      let canonicalRoot = root.resolvingSymlinksInPath().standardizedFileURL.path
+      let prefix = canonicalRoot.hasSuffix("/") ? canonicalRoot : canonicalRoot + "/"
       let candidate = root.appendingPathComponent(relativePath)
-      if fm.fileExists(atPath: candidate.path, isDirectory: &isDir), !isDir.boolValue {
-        return candidate
-      }
-    }
-    let name = (relativePath as NSString).lastPathComponent
-    for base in flatFallbackBundles {
-      for candidate in [
-        base.appendingPathComponent(relativePath), base.appendingPathComponent(name),
-      ] {
-        if fm.fileExists(atPath: candidate.path, isDirectory: &isDir), !isDir.boolValue {
-          return candidate
-        }
+      let canonicalCandidate = candidate.resolvingSymlinksInPath().standardizedFileURL.path
+      guard canonicalCandidate.hasPrefix(prefix) else { continue }
+      if fm.fileExists(atPath: canonicalCandidate, isDirectory: &isDir), !isDir.boolValue {
+        return URL(fileURLWithPath: canonicalCandidate)
       }
     }
     return nil

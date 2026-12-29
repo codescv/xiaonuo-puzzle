@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { spriteUrl, STICKER_WORDS } from '../data/catalog';
 import { soundEngine } from '../engine/audio';
 import { triggerLightHaptic, triggerSuccessHaptic } from '../engine/native';
@@ -24,6 +24,21 @@ export const StickerAlbum: React.FC = () => {
   const [quizTargetId, setQuizTargetId] = useState<string | null>(null);
   const [quizSolved, setQuizSolved] = useState(false);
   const [wobbleId, setWobbleId] = useState<string | null>(null);
+  const quizTimerRef = useRef<number | null>(null);
+  const speakTimerRef = useRef<number | null>(null);
+
+  const clearTimers = useCallback(() => {
+    if (quizTimerRef.current !== null) {
+      window.clearTimeout(quizTimerRef.current);
+      quizTimerRef.current = null;
+    }
+    if (speakTimerRef.current !== null) {
+      window.clearTimeout(speakTimerRef.current);
+      speakTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
 
   const startQuizRound = useCallback(() => {
     if (availableForQuiz.length < 2) return;
@@ -44,10 +59,13 @@ export const StickerAlbum: React.FC = () => {
   }, [availableForQuiz]);
 
   useEffect(() => {
+    clearTimers();
     if (tab === 'quiz') {
       startQuizRound();
+    } else {
+      soundEngine.stopVoice();
     }
-  }, [tab, startQuizRound]);
+  }, [tab, startQuizRound, clearTimers]);
 
   const unlockedCount = unlockAll ? STICKER_WORDS.length : unlockedStickers.length;
 
@@ -106,7 +124,11 @@ export const StickerAlbum: React.FC = () => {
                   soundEngine.playWordAndPhrase(item.id);
                   void triggerLightHaptic();
                   setSpeakingId(item.id);
-                  window.setTimeout(() => setSpeakingId((curr) => (curr === item.id ? null : curr)), 1400);
+                  if (speakTimerRef.current !== null) window.clearTimeout(speakTimerRef.current);
+                  speakTimerRef.current = window.setTimeout(
+                    () => setSpeakingId((curr) => (curr === item.id ? null : curr)),
+                    1400,
+                  );
                 }}
               >
                 <img src={spriteUrl(item.id)} alt={isUnlocked ? item.display : 'Locked sticker'} draggable={false} />
@@ -150,7 +172,8 @@ export const StickerAlbum: React.FC = () => {
                       soundEngine.playFanfare();
                       void triggerSuccessHaptic();
                       void soundEngine.playVoiceSequence([`word_${wid}`, 'praise_1']);
-                      window.setTimeout(() => startQuizRound(), 1900);
+                      if (quizTimerRef.current !== null) window.clearTimeout(quizTimerRef.current);
+                      quizTimerRef.current = window.setTimeout(() => startQuizRound(), 1900);
                     } else {
                       setWobbleId(wid);
                       soundEngine.playGentleReturn();

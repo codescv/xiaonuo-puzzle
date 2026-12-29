@@ -47,12 +47,14 @@ public final class CapacitorSchemeHandler: NSObject, WKURLSchemeHandler {
   ) {
     guard isActive(task) else { return }
     var fields = headers
-    fields["Access-Control-Allow-Origin"] = "*"
+    fields["Access-Control-Allow-Origin"] = CapacitorServer.serverURL
+    fields["X-Content-Type-Options"] = "nosniff"
     if let body, fields["Content-Length"] == nil {
       fields["Content-Length"] = String(body.count)
     }
     let response = HTTPURLResponse(
       url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: fields)!
+    if servedRequests.count >= 256 { servedRequests.removeFirst(servedRequests.count - 255) }
     servedRequests.append("\(status) \(url.absoluteString)")
     task.didReceive(response)
     if let body, !body.isEmpty { task.didReceive(body) }
@@ -76,17 +78,19 @@ public final class CapacitorSchemeHandler: NSObject, WKURLSchemeHandler {
     ioQueue.async { [weak self] in
       let data = try? Data(contentsOf: fileURL, options: .mappedIfSafe)
       DispatchQueue.main.async {
-        guard let self else { return }
-        guard let data else {
-          self.respondError(box.value, status: 500, message: "Unreadable asset: \(path)")
-          return
+        MainActor.assumeIsolated {
+          guard let self else { return }
+          guard let data else {
+            self.respondError(box.value, status: 500, message: "Unreadable asset: \(path)")
+            return
+          }
+          self.send(
+            box.value, url: url, status: 200,
+            headers: [
+              "Content-Type": CapacitorMIME.type(forPath: fileURL.path),
+              "Cache-Control": "no-cache",
+            ], body: data)
         }
-        self.send(
-          box.value, url: url, status: 200,
-          headers: [
-            "Content-Type": CapacitorMIME.type(forPath: fileURL.path),
-            "Cache-Control": "no-cache",
-          ], body: data)
       }
     }
   }

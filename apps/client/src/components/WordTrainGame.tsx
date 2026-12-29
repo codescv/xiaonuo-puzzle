@@ -31,6 +31,7 @@ interface DragLetter {
 
 export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex }) => {
   const settings = useGameStore((s) => s.settings);
+  const bedtimeActive = useGameStore((s) => s.bedtimeActive);
   const navigate = useGameStore((s) => s.navigate);
   const markTrainComplete = useGameStore((s) => s.markTrainComplete);
 
@@ -48,6 +49,10 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
 
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const completedRef = useRef(false);
+
+  useEffect(() => {
+    if (bedtimeActive) setDrag(null);
+  }, [bedtimeActive]);
 
   const blocks = useMemo<TrayBlock[]>(() => {
     const raw = current.letters.map((letter, idx) => ({
@@ -156,7 +161,8 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
   const startYRef = useRef(0);
 
   const handleBlockPointerDown = (e: React.PointerEvent, block: TrayBlock) => {
-    if (usedUids.includes(block.uid) || isComplete) return;
+    if (drag || usedUids.includes(block.uid) || isComplete) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     soundEngine.unlock();
     soundEngine.playPickup();
@@ -164,7 +170,11 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
     void triggerLightHaptic();
     startXRef.current = e.clientX;
     startYRef.current = e.clientY;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic or cancelled pointer ids
+    }
     setDrag({
       uid: block.uid,
       letter: block.letter,
@@ -377,7 +387,12 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
                 onPointerDown={(e) => handleBlockPointerDown(e, block)}
                 onPointerMove={handleBlockPointerMove}
                 onPointerUp={handleBlockPointerUp}
-                onPointerCancel={() => setDrag(null)}
+                onPointerCancel={(e) => {
+                  if (drag && e.pointerId === drag.pointerId) setDrag(null);
+                }}
+                onLostPointerCapture={(e) => {
+                  if (drag && e.pointerId === drag.pointerId) setDrag(null);
+                }}
               >
                 {block.letter}
               </div>

@@ -11,7 +11,9 @@ func onMain(_ body: @escaping @MainActor () -> Void) {
   if Thread.isMainThread {
     MainActor.assumeIsolated(body)
   } else {
-    DispatchQueue.main.async { body() }
+    DispatchQueue.main.async {
+      MainActor.assumeIsolated(body)
+    }
   }
 }
 
@@ -252,6 +254,12 @@ final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
   func userContentController(
     _ userContentController: WKUserContentController, didReceive message: WKScriptMessage
   ) {
+    let isMain = message.frameInfo.isMainFrame
+    let originProto = message.frameInfo.securityOrigin.protocol.lowercased()
+    let originHost = message.frameInfo.securityOrigin.host.lowercased()
+    guard isMain, originProto == CapacitorServer.scheme, originHost == CapacitorServer.host else {
+      return
+    }
     let body = UncheckedBox(message.body)
     MainActor.assumeIsolated {
       guard let bridge else { return }
@@ -284,11 +292,16 @@ extension CapacitorBridge: WKNavigationDelegate {
     decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
   ) {
     guard let url = navigationAction.request.url else {
-      decisionHandler(.allow)
+      decisionHandler(.cancel)
       return
     }
     let scheme = url.scheme?.lowercased() ?? ""
-    if scheme == CapacitorServer.scheme || scheme == "about" || scheme == "blob" || scheme == "data" {
+    let host = url.host?.lowercased() ?? ""
+    if scheme == CapacitorServer.scheme && host == CapacitorServer.host {
+      decisionHandler(.allow)
+      return
+    }
+    if url.absoluteString.lowercased() == "about:blank" {
       decisionHandler(.allow)
       return
     }
