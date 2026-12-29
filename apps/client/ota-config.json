@@ -1,0 +1,6 @@
+{
+  "appId": "dev.xiaonuopuzzle.app",
+  "nativeBridgeVersion": 1,
+  "manifestUrl": "https://github.com/codescv/xiaonuo-puzzle/releases/download/ota-latest/ota-manifest.json",
+  "publicKeySpkiBase64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAKaKwL33zGXFpWA/r+8B8ZhLbjrRUcYJeRe/E/oObPKOzNS1lCdieThVunEitN3hvhrO0Q+0qE0FTWz24bn0Ug=="
+}

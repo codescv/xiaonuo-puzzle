@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+*.log
+apps/client/android/keystore.properties
+apps/client/android/*.jks
+apps/client/android/local.properties
+apps/client/android/.gradle/
+apps/client/android/.kotlin/
+apps/client/android/build/
+apps/client/android/app/build/
+apps/ios/Config/Signing.local.xcconfig
+apps/ios/WebBundle/
+apps/ios/build/

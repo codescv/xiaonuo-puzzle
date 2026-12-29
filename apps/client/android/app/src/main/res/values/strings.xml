@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">小诺拼拼宝</string>
+    <string name="title_activity_main">小诺拼拼宝</string>
+    <string name="package_name">dev.xiaonuopuzzle.app</string>
+    <string name="custom_url_scheme">dev.xiaonuopuzzle.app</string>
+</resources>
