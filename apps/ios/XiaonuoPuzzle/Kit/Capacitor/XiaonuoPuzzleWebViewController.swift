@@ -63,6 +63,9 @@ public final class XiaonuoPuzzleWebViewController: UIViewController, UIScrollVie
     self.ota.onDisarmWatchdog = { [weak self] in
       self?.otaWatchdog.disarm()
     }
+    self.ota.onApplyUpdate = { [weak self] in
+      self?.applyPendingOtaUpdate() ?? ["applied": false]
+    }
     self.otaWatchdog.bindRollback(manager: resolvedOtaManager) { [weak self] rb in
       self?.applyOtaRollback(rb)
     }
@@ -99,6 +102,38 @@ public final class XiaonuoPuzzleWebViewController: UIViewController, UIScrollVie
     if let url = URL(string: CapacitorServer.serverURL + "/") {
       webView?.load(VibeOtaHostHelpers.makeNoCacheReloadRequest(url: url))
     }
+  }
+
+  /// Promotes a downloaded pending OTA bundle and reloads the WKWebView live inside the app.
+  public func applyPendingOtaUpdate() -> [String: Any] {
+    let before = otaManager.getStatus()
+    guard let pending = before.pendingVersion, !before.isSyncing else {
+      return ["applied": false, "activeVersion": before.activeVersion]
+    }
+    // Current UI is mounted and interactive, so confirm any prior unconfirmed state first.
+    _ = otaManager.notifyAppReady()
+    let decision = otaManager.prepareLaunch()
+    guard let dir = decision.otaDirectory, decision.activeVersion == pending else {
+      // Keep schemeHandler synchronized if prepareLaunch fell back to bundled assets.
+      if decision.otaDirectory == nil {
+        schemeHandler.assets = bundledAssets
+      }
+      return ["applied": false, "activeVersion": decision.activeVersion]
+    }
+    bridge.clearAllPluginListeners()
+    schemeHandler.assets = CapacitorWebAssetResolver(roots: [dir], flatFallbackBundles: [])
+    if decision.needsConfirmation {
+      otaWatchdog.rearm(timeoutSeconds: otaManager.config.watchdogTimeoutSeconds)
+    } else {
+      otaWatchdog.disarm()
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+      MainActor.assumeIsolated {
+        guard let self, let url = URL(string: CapacitorServer.serverURL + "/") else { return }
+        self.webView?.load(VibeOtaHostHelpers.makeNoCacheReloadRequest(url: url))
+      }
+    }
+    return ["applied": true, "activeVersion": decision.activeVersion]
   }
 
   public override func loadView() {

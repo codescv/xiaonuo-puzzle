@@ -41,6 +41,7 @@ public final class XiaonuoPuzzleOtaPlugin: CapacitorPlugin {
   public let manager: VibeOtaManager
   public var onAppReady: (() -> Void)?
   public var onDisarmWatchdog: (() -> Void)?
+  public var onApplyUpdate: (() -> [String: Any])?
 
   public init(manager: VibeOtaManager) {
     self.manager = manager
@@ -75,6 +76,12 @@ public final class XiaonuoPuzzleOtaPlugin: CapacitorPlugin {
     case "getStatus":
       call.resolve(
         VibeOtaHostHelpers.statusPayload(manager.getStatus(), includeManifestUrl: true))
+    case "applyUpdate":
+      if let payload = onApplyUpdate?() {
+        call.resolve(payload)
+      } else {
+        call.resolve(["applied": false, "activeVersion": manager.getStatus().activeVersion])
+      }
     case "resetToBundled":
       manager.resetToBundled()
       onDisarmWatchdog?()

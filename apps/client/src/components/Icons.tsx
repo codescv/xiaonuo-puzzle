@@ -206,3 +206,54 @@ export const IconMoon: React.FC<IconProps> = ({ size = 44, className }) => (
     <path d="M36 9L37.4 13.6L42 15L37.4 16.4L36 21L34.6 16.4L30 15L34.6 13.6L36 9Z" fill="#FFE082" />
   </svg>
 );
+
+export const IconSettings: React.FC<IconProps> = ({ size = 24, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M13.3 4.5C13.7 3.5 14.8 3 16 3C17.2 3 18.3 3.5 18.7 4.5L19.4 6.2C20.3 6.5 21.1 7 21.9 7.6L23.7 7.1C24.7 6.8 25.8 7.3 26.4 8.3L27.5 10.2C28.1 11.2 27.9 12.4 27.1 13.1L25.7 14.3C25.8 14.9 25.9 15.4 25.9 16C25.9 16.6 25.8 17.1 25.7 17.7L27.1 18.9C27.9 19.6 28.1 20.8 27.5 21.8L26.4 23.7C25.8 24.7 24.7 25.2 23.7 24.9L21.9 24.4C21.1 25 20.3 25.5 19.4 25.8L18.7 27.5C18.3 28.5 17.2 29 16 29C14.8 29 13.7 28.5 13.3 27.5L12.6 25.8C11.7 25.5 10.9 25 10.1 24.4L8.3 24.9C7.3 25.2 6.2 24.7 5.6 23.7L4.5 21.8C3.9 20.8 4.1 19.6 4.9 18.9L6.3 17.7C6.2 17.1 6.1 16.6 6.1 16C6.1 15.4 6.2 14.9 6.3 14.3L4.9 13.1C4.1 12.4 3.9 11.2 4.5 10.2L5.6 8.3C6.2 7.3 7.3 6.8 8.3 7.1L10.1 7.6C10.9 7 11.7 6.5 12.6 6.2L13.3 4.5Z"
+      fill="currentColor"
+    />
+    <circle cx="16" cy="16" r="5" fill="#FFFFFF" />
+  </svg>
+);
+
+export const IconPlus: React.FC<IconProps> = ({ size = 22, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+    <path d="M16 6V26M6 16H26" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+  </svg>
+);
+
+export const IconClose: React.FC<IconProps> = ({ size = 22, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+    <path d="M8 8L24 24M24 8L8 24" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
+  </svg>
+);
+
+export const IconTrash: React.FC<IconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+    <path d="M6 9H26M12 9V6.5C12 5.7 12.7 5 13.5 5H18.5C19.3 5 20 5.7 20 6.5V9" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+    <path d="M9 9L10.4 25C10.5 26.1 11.4 27 12.5 27H19.5C20.6 27 21.5 26.1 21.6 25L23 9" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconMic: React.FC<IconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+    <rect x="11" y="4" width="10" height="15" rx="5" fill="currentColor" />
+    <path d="M7 15C7 20 11 23.5 16 23.5C21 23.5 25 20 25 15M16 23.5V28M11.5 28H20.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+  </svg>
+);
+
+export const IconPhoto: React.FC<IconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+    <rect x="4" y="6" width="24" height="20" rx="4" stroke="currentColor" strokeWidth="2.8" />
+    <circle cx="11.5" cy="13" r="2.5" fill="currentColor" />
+    <path d="M6 23L13 16.5L18.5 21.5L22.5 18L26.5 22.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const IconDownload: React.FC<IconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+    <path d="M16 5V20M16 20L10 14M16 20L22 14" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M6 24.5H26" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />
+  </svg>
+);

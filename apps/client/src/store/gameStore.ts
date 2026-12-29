@@ -1,15 +1,20 @@
 import { create } from 'zustand';
 import { STICKER_WORDS } from '../data/catalog';
-import type { GameSettings, JigsawGridSize, PlayMode, ScreenRoute, WorldId } from '../data/types';
+import type { CustomWord, GameSettings, JigsawGridSize, PlayMode, ScreenRoute, WorldId } from '../data/types';
 import { soundEngine } from '../engine/audio';
 
 const STORAGE_KEY = 'xiaonuo_puzzle_state_v1';
+const MAX_CUSTOM_WORDS = 40;
+const MAX_IMAGE_DATA_URL_LEN = 120_000;
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const BUILTIN_STICKER_IDS = new Set(STICKER_WORDS.map((w) => w.id));
 
 interface PersistedState {
   completedJigsaws: string[];
   completedObjects: string[];
   completedTrains: string[];
   unlockedStickers: string[];
+  customWords: CustomWord[];
   starsEarned: number;
   settings: GameSettings;
 }
@@ -28,12 +33,49 @@ function starterStickers(): string[] {
   return STICKER_WORDS.filter((w) => w.starterUnlocked).map((w) => w.id);
 }
 
+function sanitizeImageDataUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_IMAGE_DATA_URL_LEN) return undefined;
+  return SAFE_IMAGE_DATA_URL_RE.test(raw) ? raw : undefined;
+}
+
+function sanitizeCustomWords(raw: unknown): CustomWord[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CustomWord[] = [];
+  for (const item of raw) {
+    if (out.length >= MAX_CUSTOM_WORDS) break;
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Partial<CustomWord>;
+    const cleanWord = typeof obj.word === 'string' ? obj.word.toUpperCase().replace(/[^A-Z]/g, '') : '';
+    if (cleanWord.length < 2 || cleanWord.length > 10 || typeof obj.id !== 'string' || !obj.id) continue;
+    const display =
+      typeof obj.display === 'string' && obj.display.trim()
+        ? obj.display.trim()
+        : cleanWord[0] + cleanWord.slice(1).toLowerCase();
+    const phrase =
+      typeof obj.phrase === 'string' && obj.phrase.trim()
+        ? obj.phrase.trim()
+        : `Look! It is a ${display.toLowerCase()}!`;
+    out.push({
+      id: obj.id,
+      word: cleanWord,
+      display,
+      phrase,
+      worldId: obj.worldId === 'ice' ? 'ice' : 'bluey',
+      iconId: typeof obj.iconId === 'string' && obj.iconId ? obj.iconId : 'panda',
+      imageDataUrl: sanitizeImageDataUrl(obj.imageDataUrl),
+      createdAt: typeof obj.createdAt === 'number' ? obj.createdAt : Date.now(),
+    });
+  }
+  return out;
+}
+
 function loadPersisted(): PersistedState {
   const fallback: PersistedState = {
     completedJigsaws: [],
     completedObjects: [],
     completedTrains: [],
     unlockedStickers: starterStickers(),
+    customWords: [],
     starsEarned: 0,
     settings: { ...DEFAULT_SETTINGS },
   };
@@ -42,14 +84,16 @@ function loadPersisted(): PersistedState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    const mergedStickers = Array.from(
-      new Set([...starterStickers(), ...(Array.isArray(parsed.unlockedStickers) ? parsed.unlockedStickers : [])]),
-    );
+    const parsedStickers = Array.isArray(parsed.unlockedStickers)
+      ? parsed.unlockedStickers.filter((id): id is string => typeof id === 'string' && BUILTIN_STICKER_IDS.has(id))
+      : [];
+    const mergedStickers = Array.from(new Set([...starterStickers(), ...parsedStickers]));
     return {
       completedJigsaws: Array.isArray(parsed.completedJigsaws) ? parsed.completedJigsaws : [],
       completedObjects: Array.isArray(parsed.completedObjects) ? parsed.completedObjects : [],
       completedTrains: Array.isArray(parsed.completedTrains) ? parsed.completedTrains : [],
       unlockedStickers: mergedStickers,
+      customWords: sanitizeCustomWords(parsed.customWords),
       starsEarned: typeof parsed.starsEarned === 'number' && parsed.starsEarned >= 0 ? parsed.starsEarned : 0,
       settings: {
         ...DEFAULT_SETTINGS,
@@ -61,20 +105,26 @@ function loadPersisted(): PersistedState {
   }
 }
 
-function savePersisted(state: PersistedState): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
+function savePersisted(state: PersistedState): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return true;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // ignore storage quota failures
+    return false;
   }
 }
+
+export type AddCustomWordResult =
+  | { ok: true; word: CustomWord }
+  | { ok: false; error: string };
 
 export interface GameStore extends PersistedState {
   route: ScreenRoute;
   sessionSecondsElapsed: number;
   bedtimeActive: boolean;
   parentGateOpen: boolean;
+  addWordModalOpen: boolean;
 
   navigate: (route: ScreenRoute) => void;
   goHome: () => void;
@@ -83,23 +133,27 @@ export interface GameStore extends PersistedState {
   markObjectComplete: (levelId: string, stickerIds: string[]) => void;
   markTrainComplete: (trainId: string, wordId: string) => void;
   unlockSticker: (wordId: string) => void;
+  addCustomWord: (input: Omit<CustomWord, 'id' | 'createdAt'>) => AddCustomWordResult;
+  removeCustomWord: (id: string) => void;
   updateSettings: (patch: Partial<GameSettings>) => void;
   setDefaultPieces: (pieces: JigsawGridSize) => void;
   tickTimer: () => void;
   extendBedtime: (extraMinutes: number) => void;
   setParentGateOpen: (open: boolean) => void;
+  setAddWordModalOpen: (open: boolean) => void;
   resetProgress: () => void;
 }
 
 const initial = loadPersisted();
 soundEngine.setFlags(initial.settings.sfxEnabled, initial.settings.voiceEnabled);
 
-function persistFrom(s: GameStore): void {
-  savePersisted({
+function persistFrom(s: PersistedState): boolean {
+  return savePersisted({
     completedJigsaws: s.completedJigsaws,
     completedObjects: s.completedObjects,
     completedTrains: s.completedTrains,
     unlockedStickers: s.unlockedStickers,
+    customWords: s.customWords,
     starsEarned: s.starsEarned,
     settings: s.settings,
   });
@@ -111,6 +165,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   sessionSecondsElapsed: 0,
   bedtimeActive: false,
   parentGateOpen: false,
+  addWordModalOpen: false,
 
   navigate: (route) => set({ route }),
 
@@ -129,7 +184,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         ? s.completedJigsaws
         : [...s.completedJigsaws, levelId];
       const unlockedStickers =
-        rewardStickerId && !s.unlockedStickers.includes(rewardStickerId)
+        rewardStickerId && BUILTIN_STICKER_IDS.has(rewardStickerId) && !s.unlockedStickers.includes(rewardStickerId)
           ? [...s.unlockedStickers, rewardStickerId]
           : s.unlockedStickers;
       const next = {
@@ -148,7 +203,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const completedObjects = s.completedObjects.includes(levelId)
         ? s.completedObjects
         : [...s.completedObjects, levelId];
-      const unlockedStickers = Array.from(new Set([...s.unlockedStickers, ...stickerIds]));
+      const validIds = stickerIds.filter((id) => BUILTIN_STICKER_IDS.has(id));
+      const unlockedStickers = Array.from(new Set([...s.unlockedStickers, ...validIds]));
       const next = {
         ...s,
         completedObjects,
@@ -165,9 +221,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const completedTrains = s.completedTrains.includes(trainId)
         ? s.completedTrains
         : [...s.completedTrains, trainId];
-      const unlockedStickers = s.unlockedStickers.includes(wordId)
-        ? s.unlockedStickers
-        : [...s.unlockedStickers, wordId];
+      // Only add built-in stickers here (custom words are already unlocked & counted via customWords)
+      const unlockedStickers =
+        BUILTIN_STICKER_IDS.has(wordId) && !s.unlockedStickers.includes(wordId)
+          ? [...s.unlockedStickers, wordId]
+          : s.unlockedStickers;
       const next = {
         ...s,
         completedTrains,
@@ -181,8 +239,59 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   unlockSticker: (wordId) => {
     set((s) => {
-      if (s.unlockedStickers.includes(wordId)) return s;
+      if (!BUILTIN_STICKER_IDS.has(wordId) || s.unlockedStickers.includes(wordId)) return s;
       const next = { ...s, unlockedStickers: [...s.unlockedStickers, wordId] };
+      persistFrom(next);
+      return next;
+    });
+  },
+
+  addCustomWord: (input) => {
+    const state = get();
+    if (state.customWords.length >= MAX_CUSTOM_WORDS) {
+      return { ok: false, error: `最多可添加 ${MAX_CUSTOM_WORDS} 个自定义单词，请先删除不需要的单词` };
+    }
+    const cleanWord = input.word.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10);
+    if (cleanWord.length < 2) {
+      return { ok: false, error: '请输入至少 2 个英文字母 (A-Z)' };
+    }
+    const display =
+      input.display.trim() || cleanWord[0] + cleanWord.slice(1).toLowerCase();
+    const phrase = input.phrase.trim() || `Look! It is a ${display.toLowerCase()}!`;
+    const safeImage = sanitizeImageDataUrl(input.imageDataUrl);
+    const created: CustomWord = {
+      id: `custom_${cleanWord.toLowerCase()}_${Date.now().toString(36)}`,
+      word: cleanWord,
+      display,
+      phrase,
+      worldId: input.worldId === 'ice' ? 'ice' : 'bluey',
+      iconId: input.iconId || 'panda',
+      imageDataUrl: safeImage,
+      createdAt: Date.now(),
+    };
+    const nextCustomWords = [created, ...state.customWords];
+    const ok = persistFrom({
+      completedJigsaws: state.completedJigsaws,
+      completedObjects: state.completedObjects,
+      completedTrains: state.completedTrains,
+      unlockedStickers: state.unlockedStickers,
+      customWords: nextCustomWords,
+      starsEarned: state.starsEarned,
+      settings: state.settings,
+    });
+    if (!ok) {
+      return { ok: false, error: '本地存储空间不足，请使用内置卡通贴纸或删减旧图片单词' };
+    }
+    set({ customWords: nextCustomWords });
+    return { ok: true, word: created };
+  },
+
+  removeCustomWord: (id) => {
+    set((s) => {
+      const customWords = s.customWords.filter((w) => w.id !== id);
+      const completedTrains = s.completedTrains.filter((tid) => tid !== `train_${id}`);
+      const unlockedStickers = s.unlockedStickers.filter((sid) => sid !== id);
+      const next = { ...s, customWords, completedTrains, unlockedStickers };
       persistFrom(next);
       return next;
     });
@@ -239,6 +348,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   setParentGateOpen: (open) => set({ parentGateOpen: open }),
+  setAddWordModalOpen: (open) => set({ addWordModalOpen: open }),
 
   resetProgress: () => {
     set((s) => {

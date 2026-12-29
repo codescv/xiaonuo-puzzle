@@ -7,6 +7,7 @@ import { triggerLightHaptic, triggerSnapHaptic, triggerSuccessHaptic } from '../
 import { useGameStore } from '../store/gameStore';
 import { CelebrationBurst } from './CelebrationBurst';
 import { IconBack, IconNext, IconRefresh, IconSpeaker, IconSparkle } from './Icons';
+import { MilestoneModal } from './MilestoneModal';
 
 interface ObjectGameProps {
   level: ObjectLevel;
@@ -31,6 +32,7 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
   const [hintWordId, setHintWordId] = useState<string | null>(null);
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
+  const [showMilestone, setShowMilestone] = useState(false);
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
@@ -54,6 +56,7 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
     setHintWordId(null);
     setActiveWordId(null);
     setCelebrating(false);
+    setShowMilestone(false);
     completedRef.current = false;
     lastActivityRef.current = Date.now();
   }, [level.id]);
@@ -77,6 +80,7 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
     if (!isComplete || completedRef.current) return;
     completedRef.current = true;
     setCelebrating(true);
+    setShowMilestone(true);
     soundEngine.playFanfare();
     void triggerSuccessHaptic();
     markObjectComplete(
@@ -173,9 +177,12 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
           >
             <IconBack size={26} />
           </button>
-          <div className="star-counter">
-            <IconSparkle size={20} />
-            <span>
+          <div className="duo-top-progress" aria-label={`${placedIds.length} of ${level.slots.length}`}>
+            <div
+              className="duo-top-progress-fill"
+              style={{ width: `${Math.round((placedIds.length / Math.max(1, level.slots.length)) * 100)}%` }}
+            />
+            <span className="duo-top-progress-text">
               {placedIds.length} / {level.slots.length}
             </span>
           </div>
@@ -191,6 +198,7 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
               setDrag(null);
               setActiveWordId(null);
               setCelebrating(false);
+              setShowMilestone(false);
               completedRef.current = false;
               lastActivityRef.current = Date.now();
             }}
@@ -338,6 +346,23 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
           }}
         />
       )}
+
+      <MilestoneModal
+        open={showMilestone}
+        worldId={level.worldId}
+        imageSrc={level.backdrop}
+        imageAlt={level.title}
+        progressText={`${level.slots.length} / ${level.slots.length}`}
+        headlinePrefix="太棒啦！完成了"
+        highlightText={level.title}
+        subtitle="所有物品都乖乖回到自己的位置啦！"
+        ctaLabel={nextLevel ? '玩下一关' : '继续欣赏'}
+        onCta={() => {
+          setShowMilestone(false);
+          if (nextLevel) navigate({ view: 'objects', levelId: nextLevel.id });
+        }}
+        onClose={() => setShowMilestone(false)}
+      />
 
       <CelebrationBurst active={celebrating} worldId={level.worldId} />
     </>

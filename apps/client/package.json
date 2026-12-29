@@ -1,6 +1,6 @@
 {
   "name": "@xiaonuo-puzzle/client",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "小诺拼拼宝 client: React 19 + Vite 6 + Zustand 5 + Capacitor 8.",

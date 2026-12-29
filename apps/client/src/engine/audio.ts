@@ -1,11 +1,11 @@
-import { PRAISE_AUDIO_IDS } from '../data/catalog';
+import { PRAISE_AUDIO_IDS, WORDS } from '../data/catalog';
 
 /**
  * Offline-first Web Audio engine:
- * - Synthesizes crisp, joyful toddler-friendly sound effects (pickup pop, magnetic snap chime,
- *   gentle bounce, sparkle burst, xylophone fanfare, choo-choo train whistle) with zero external assets.
- * - Loads and caches pre-generated cute little-girl English voice MP3s from `./assets/audio/`
- *   using AudioContext.decodeAudioData for instant, zero-latency iOS WKWebView & Android playback.
+ * - Synthesizes crisp, joyful toddler-friendly sound effects with zero external assets.
+ * - Loads and caches pre-generated warm gentle English voice MP3s from `./assets/audio/`.
+ * - Uses offline Web Speech synthesis (`en-US`) and bundled letter MP3s for parent-added
+ *   custom English words (zero microphone permissions required).
  */
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -54,6 +54,13 @@ class SoundEngine {
         // already stopped
       }
       this.activeVoice = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
     }
   }
 
@@ -117,19 +124,19 @@ class SoundEngine {
     }
   }
 
-  /** Plays clipA then clipB sequentially (e.g. word then phrase or praise) unless interrupted. */
-  async playVoiceSequence(clipIds: string[]): Promise<void> {
-    if (!this.voiceEnabled || clipIds.length === 0) return;
+  /** Plays a list of bundled MP3 clips sequentially. Returns true iff completed without interruption. */
+  async playVoiceSequence(clipIds: string[]): Promise<boolean> {
+    if (!this.voiceEnabled || clipIds.length === 0) return false;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx) return false;
 
     this.stopVoice();
     const myToken = this.voiceToken;
 
     for (const clipId of clipIds) {
-      if (myToken !== this.voiceToken || !this.voiceEnabled) return;
+      if (myToken !== this.voiceToken || !this.voiceEnabled) return false;
       const buffer = await this.loadVoiceClip(clipId);
-      if (!buffer || myToken !== this.voiceToken || !this.voiceEnabled) return;
+      if (!buffer || myToken !== this.voiceToken || !this.voiceEnabled) return false;
       await new Promise<void>((resolve) => {
         try {
           const src = ctx.createBufferSource();
@@ -146,6 +153,60 @@ class SoundEngine {
         }
       });
     }
+    return myToken === this.voiceToken && this.voiceEnabled;
+  }
+
+  /** Speaks arbitrary English text using gentle offline Web Speech API (for custom words). */
+  speakEnglishText(text: string): void {
+    if (!this.voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const cleaned = text.trim();
+    if (!cleaned) return;
+    this.stopVoice();
+    try {
+      const utter = new SpeechSynthesisUtterance(cleaned);
+      utter.lang = 'en-US';
+      utter.rate = 0.9;
+      utter.pitch = 1.12;
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find((v) => /en-US/i.test(v.lang) && /samantha|ava|allison|google us/i.test(v.name)) ||
+        voices.find((v) => /^en/i.test(v.lang));
+      if (preferred) utter.voice = preferred;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // ignore in headless environments
+    }
+  }
+
+  /** Plays a built-in OR parent-added custom word cleanly! */
+  playAnyWord(
+    entry: { id: string; word: string; display: string; phrase?: string },
+    includePhrase = false,
+  ): void {
+    if (!this.voiceEnabled) return;
+    const builtInId = WORDS[entry.id] ? entry.id : WORDS[entry.word.toLowerCase()] ? entry.word.toLowerCase() : null;
+    if (builtInId) {
+      if (includePhrase) {
+        this.playWordAndPhrase(builtInId);
+      } else {
+        this.playWord(builtInId);
+      }
+      return;
+    }
+    this.speakEnglishText(includePhrase && entry.phrase ? `${entry.display}. ${entry.phrase}` : entry.display);
+  }
+
+  /** Plays "Can you find... <word>" for Listen & Find Quiz, supporting custom words safely without race! */
+  async playFindQuizPrompt(entry: { id: string; word: string; display: string }): Promise<void> {
+    if (!this.voiceEnabled) return;
+    const builtInId = WORDS[entry.id] ? entry.id : WORDS[entry.word.toLowerCase()] ? entry.word.toLowerCase() : null;
+    if (builtInId) {
+      await this.playVoiceSequence(['find_prompt', `word_${builtInId}`]);
+      return;
+    }
+    const completed = await this.playVoiceSequence(['find_prompt']);
+    if (!completed || !this.voiceEnabled) return;
+    this.playAnyWord(entry, false);
   }
 
   playWord(wordId: string): void {
@@ -201,8 +262,7 @@ class SoundEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // Crisp wooden pop + bright two-note chime
-    const notes = [523.25, 783.99]; // C5 -> G5
+    const notes = [523.25, 783.99];
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -264,7 +324,7 @@ class SoundEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+    const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();

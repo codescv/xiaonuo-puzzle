@@ -22,6 +22,17 @@ export interface WordEntry {
   starterUnlocked?: boolean;
 }
 
+export interface CustomWord {
+  id: string; // e.g. "custom_panda_..."
+  word: string; // UPPERCASE A-Z e.g. "PANDA"
+  display: string; // Title case e.g. "Panda"
+  phrase: string; // Friendly English phrase e.g. "A cute little panda!"
+  worldId: WorldId;
+  iconId: string; // Built-in flat 2D SVG sticker id
+  imageDataUrl?: string; // Optional compressed photo data URL from parent's device
+  createdAt: number;
+}
+
 export interface SceneHotspot {
   wordId: string;
   /** Normalized center X (0..1) inside the 4:3 scene */
@@ -65,6 +76,7 @@ export interface TrainWordLevel {
   spriteId?: string;
   worldId: WorldId;
   letters: string[]; // uppercase letters e.g. ['I', 'C', 'E']
+  customWord?: CustomWord;
 }
 
 export interface GameSettings {

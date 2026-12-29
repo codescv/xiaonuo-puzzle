@@ -1996,3 +1996,610 @@ button {
     display: none;
   }
 }
+
+/* ── v0.3.0 Duolingo-Inspired Celebration, In-App Updater & Add Custom Words ── */
+
+.duo-top-progress {
+  position: relative;
+  width: 148px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 3px 0 rgba(34, 53, 77, 0.08), 0 3px 0 #c6daec;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.duo-top-progress-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--flat-blue);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.duo-top-progress-text {
+  position: relative;
+  z-index: 2;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.duo-milestone-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(244, 248, 252, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, var(--safe-top)) 20px max(24px, var(--safe-bottom));
+  z-index: 110;
+  animation: fadeInFast 180ms ease;
+}
+
+.duo-milestone-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  min-height: 460px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 20px 16px;
+  border-radius: 32px;
+  background: #ffffff;
+  border: 4px solid #e6f0f9;
+  box-shadow: 0 8px 0 #d5e4f2;
+}
+
+.duo-milestone-close {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f1f6fb;
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.duo-milestone-body {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 8px 16px;
+  text-align: center;
+}
+
+.duo-peeking-mascot {
+  margin-bottom: -14px;
+  z-index: 3;
+  animation: snapBounce 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.duo-showcase-frame {
+  width: 230px;
+  aspect-ratio: 4 / 3;
+  border-radius: 26px;
+  padding: 10px;
+  background: #d8eefb;
+  border: 6px solid #c3e2f5;
+  box-shadow: 0 8px 0 #b1d4ea;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.duo-showcase-frame.bluey {
+  background: #fff2cc;
+  border-color: #fde196;
+  box-shadow: 0 8px 0 #ecc970;
+}
+
+.duo-showcase-frame.sprite-showcase {
+  width: 210px;
+  aspect-ratio: 1 / 1;
+  background: #eef7ff;
+}
+
+.duo-showcase-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+.duo-showcase-frame.sprite-showcase img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+}
+
+.duo-progress-pill {
+  margin-top: 18px;
+  width: 230px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--flat-blue);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 var(--flat-blue-lip);
+}
+
+.duo-milestone-title {
+  margin: 16px 0 6px;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.duo-milestone-highlight {
+  color: var(--flat-blue);
+}
+
+.duo-milestone-sub {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.duo-cta-btn {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 20px;
+  border-radius: 18px;
+  background: var(--flat-blue);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 5px 0 var(--flat-blue-lip);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 90ms ease, box-shadow 90ms ease, opacity 120ms ease;
+}
+
+.duo-cta-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--flat-blue-lip);
+}
+
+.duo-cta-btn.green {
+  background: var(--flat-green);
+  box-shadow: 0 5px 0 var(--flat-green-lip);
+}
+
+.duo-cta-btn.green:active {
+  box-shadow: 0 2px 0 var(--flat-green-lip);
+}
+
+.duo-cta-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* ── Settings In-App Update Card ── */
+.update-card {
+  padding: 14px;
+  border-radius: 20px;
+  background: #f0f8ff;
+  border: 3px solid #cfe6fc;
+  margin-bottom: 12px;
+}
+
+.update-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.update-card-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.update-card-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-top: 3px;
+}
+
+.update-check-btn {
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.duo-inline-progress {
+  margin-top: 10px;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: #d8ebfc;
+  overflow: hidden;
+}
+
+.duo-inline-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--flat-green);
+  transition: width 160ms ease;
+}
+
+.danger-chip {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+/* ── Add Custom Word Modal & Shelf Entry ── */
+.add-word-card {
+  max-width: 560px;
+}
+
+.add-word-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.add-word-tab {
+  min-height: 42px;
+  border-radius: 14px;
+  background: #edf5fd;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.add-word-tab.active {
+  background: var(--flat-blue);
+  color: #ffffff;
+  box-shadow: 0 3px 0 var(--flat-blue-lip);
+}
+
+.add-word-notice {
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #ecfdf3;
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.add-word-notice.error {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.add-word-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.add-word-top-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.add-word-preview-box {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  border-radius: 22px;
+  background: #f2f8ff;
+  border: 3px solid #d5e8fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6px;
+}
+
+.add-word-preview-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.add-word-inputs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.add-word-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.add-word-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 2px solid #d2e4f5;
+  background: #f8fbff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.add-word-input:focus {
+  border-color: var(--flat-blue);
+  background: #ffffff;
+}
+
+.add-word-tiles-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.mini-letter-tile {
+  width: 34px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--flat-orange);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 var(--flat-orange-lip);
+}
+
+.add-word-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.add-word-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 176px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.icon-picker-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  background: #f5f9ff;
+  border: 2px solid transparent;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.icon-picker-cell.selected {
+  border-color: var(--flat-blue);
+  background: #e4f3ff;
+  color: var(--ink);
+}
+
+.icon-picker-cell img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.custom-word-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.custom-word-empty {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.custom-word-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: #f5faff;
+  border: 2px solid #e1effb;
+}
+
+.custom-word-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.custom-word-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.custom-word-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.custom-world-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dbeeff;
+  color: #1c6ec7;
+}
+
+.custom-world-tag.bluey {
+  background: #fff0c7;
+  color: #b76e00;
+}
+
+.custom-word-phrase {
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.custom-sticker-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--flat-green);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sticker-card {
+  position: relative;
+}
+
+.add-word-shelf-card {
+  border-style: dashed;
+  border-color: var(--flat-blue);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.add-word-plus-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--flat-green);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 var(--flat-green-lip);
+}
+
+/* Support 5-10 letter custom words cleanly in Word Train */
+.flat-word-slots.long-word {
+  gap: 5px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.flat-word-slots.long-word .flat-slot-tile {
+  width: clamp(32px, 8.4vw, 60px);
+  height: clamp(38px, 9.2vw, 60px);
+  font-size: clamp(20px, 5vw, 34px);
+  border-radius: 11px;
+}
+
+.mascot-letter-tray.long-word-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mascot-letter-tray.long-word-grid .flat-choice-tile {
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+  border-radius: 13px;
+}
+
+@media (max-width: 780px), (orientation: portrait) {
+  .mascot-letter-tray.long-word-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .mascot-letter-tray.long-word-grid .flat-choice-tile {
+    width: 52px;
+    height: 52px;
+    font-size: 26px;
+  }
+
+  .icon-picker-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@keyframes fadeInFast {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

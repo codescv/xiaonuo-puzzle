@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { JIGSAW_LEVELS, WORDS } from '../data/catalog';
+import { JIGSAW_LEVELS, spriteUrl, WORDS } from '../data/catalog';
 import type { JigsawGridSize, JigsawLevel } from '../data/types';
 import { soundEngine } from '../engine/audio';
 import {
@@ -15,6 +15,7 @@ import { triggerLightHaptic, triggerSnapHaptic, triggerSuccessHaptic } from '../
 import { useGameStore } from '../store/gameStore';
 import { CelebrationBurst } from './CelebrationBurst';
 import { IconBack, IconCheck, IconEye, IconNext, IconRefresh, IconSpeaker, IconSparkle, IconStar } from './Icons';
+import { MilestoneModal } from './MilestoneModal';
 
 interface JigsawGameProps {
   level: JigsawLevel;
@@ -61,6 +62,7 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
   const [discoveredWords, setDiscoveredWords] = useState<string[]>([]);
   const [activeBannerWord, setActiveBannerWord] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
+  const [showMilestone, setShowMilestone] = useState(false);
   const [imgLoaded, setImgLoaded] = useState<HTMLImageElement | null>(null);
   const [boardSize, setBoardSize] = useState({ width: 640, height: 480 });
   const [bitmaps, setBitmaps] = useState<Record<number, PieceBitmap>>({});
@@ -100,6 +102,7 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
     setDiscoveredWords([]);
     setActiveBannerWord(null);
     setCelebrating(false);
+    setShowMilestone(false);
     completedRef.current = false;
     lastActivityRef.current = Date.now();
   }, []);
@@ -216,6 +219,7 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
     if (!isComplete || completedRef.current) return;
     completedRef.current = true;
     setCelebrating(true);
+    setShowMilestone(true);
     soundEngine.playFanfare();
     void triggerSuccessHaptic();
     markJigsawComplete(level.id, level.rewardStickerId);
@@ -621,6 +625,21 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
           }}
         />
       )}
+
+      <MilestoneModal
+        open={showMilestone}
+        worldId={level.worldId}
+        imageSrc={spriteUrl(level.rewardStickerId)}
+        imageAlt={WORDS[level.rewardStickerId]?.display ?? level.rewardStickerId}
+        isSprite
+        progressText={`${specs.length} / ${specs.length}`}
+        headlinePrefix="你完成了拼图，解锁了"
+        highlightText={WORDS[level.rewardStickerId]?.word ?? level.rewardStickerId.toUpperCase()}
+        subtitle={WORDS[level.rewardStickerId]?.phrase}
+        ctaLabel="去点星星学单词"
+        onCta={() => setShowMilestone(false)}
+        onClose={() => setShowMilestone(false)}
+      />
 
       <CelebrationBurst active={celebrating} worldId={level.worldId} />
     </>

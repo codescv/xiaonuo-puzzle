@@ -1,6 +1,6 @@
 // Xiaonuo Puzzle iOS app settings (XiaonuoPuzzle target, Debug + Release).
-MARKETING_VERSION = 0.2.0
-CURRENT_PROJECT_VERSION = 2
+MARKETING_VERSION = 0.3.0
+CURRENT_PROJECT_VERSION = 3
 PRODUCT_BUNDLE_IDENTIFIER = dev.xiaonuopuzzle.app
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 

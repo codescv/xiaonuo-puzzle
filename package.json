@@ -1,7 +1,7 @@
 {
   "name": "xiaonuo-puzzle",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "小诺拼拼宝 (Xiaonuo Puzzle) — Offline storybook jigsaw, object-matching, and letter-train English learning game for kids.",
   "license": "MIT",
   "type": "module",

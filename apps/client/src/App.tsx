@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   JIGSAW_LEVELS,
   OBJECT_LEVELS,
@@ -8,18 +8,21 @@ import {
   WORDS,
   WORLDS,
 } from './data/catalog';
-import type { PlayMode, WorldId } from './data/types';
+import { customIconDataUrl } from './data/customIcons';
+import type { PlayMode, TrainWordLevel, WorldId } from './data/types';
 import { soundEngine } from './engine/audio';
 import { confirmOtaBootIfNative, triggerLightHaptic } from './engine/native';
 import { useGameStore } from './store/gameStore';
+import { AddWordModal } from './components/AddWordModal';
 import { BedtimeOverlay } from './components/BedtimeOverlay';
 import { FlatSceneBackdrop, type FlatSceneVariant } from './components/FlatSceneBackdrop';
 import {
   IconBack,
   IconBook,
   IconCheck,
-  IconLock,
+  IconPlus,
   IconPuzzle,
+  IconSettings,
   IconShapes,
   IconSnowflake,
   IconStar,
@@ -32,74 +35,6 @@ import { ParentGateModal } from './components/ParentGateModal';
 import { StickerAlbum } from './components/StickerAlbum';
 import { WordTrainGame } from './components/WordTrainGame';
 
-const ParentLockHoldButton: React.FC<{ onTrigger: () => void }> = ({ onTrigger }) => {
-  const [progress, setProgress] = useState(0);
-  const rafRef = useRef<number | null>(null);
-  const startRef = useRef<number>(0);
-
-  const stop = () => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    setProgress(0);
-  };
-
-  useEffect(() => stop, []);
-
-  const start = (e: React.PointerEvent) => {
-    e.preventDefault();
-    stop();
-    startRef.current = performance.now();
-    const duration = 1200;
-    const step = (now: number) => {
-      const p = Math.min(1, (now - startRef.current) / duration);
-      setProgress(p);
-      if (p >= 1) {
-        stop();
-        onTrigger();
-      } else {
-        rafRef.current = requestAnimationFrame(step);
-      }
-    };
-    rafRef.current = requestAnimationFrame(step);
-  };
-
-  const radius = 26;
-  const circumference = 2 * Math.PI * radius;
-
-  return (
-    <button
-      type="button"
-      className="parent-hold-btn"
-      data-testid="parent-lock-btn"
-      aria-label="Hold for Parent Settings"
-      title="长按进入家长设置"
-      onPointerDown={start}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-    >
-      <IconLock size={22} />
-      {progress > 0 && (
-        <svg className="parent-hold-ring" viewBox="0 0 58 58">
-          <circle
-            cx="29"
-            cy="29"
-            r={radius}
-            fill="none"
-            stroke="#2584e0"
-            strokeWidth="4"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - progress)}
-            strokeLinecap="round"
-          />
-        </svg>
-      )}
-    </button>
-  );
-};
-
 export const App: React.FC = () => {
   const route = useGameStore((s) => s.route);
   const navigate = useGameStore((s) => s.navigate);
@@ -110,9 +45,11 @@ export const App: React.FC = () => {
   const completedObjects = useGameStore((s) => s.completedObjects);
   const completedTrains = useGameStore((s) => s.completedTrains);
   const unlockedStickers = useGameStore((s) => s.unlockedStickers);
+  const customWords = useGameStore((s) => s.customWords);
   const unlockAllStickers = useGameStore((s) => s.settings.unlockAllStickers);
   const tickTimer = useGameStore((s) => s.tickTimer);
   const setParentGateOpen = useGameStore((s) => s.setParentGateOpen);
+  const setAddWordModalOpen = useGameStore((s) => s.setAddWordModalOpen);
 
   useEffect(() => {
     void confirmOtaBootIfNative();
@@ -139,13 +76,28 @@ export const App: React.FC = () => {
   })();
 
   const themeClass = `theme-${sceneVariant}`;
+  const totalStickers = STICKER_WORDS.length + customWords.length;
+  const stickerCount =
+    (unlockAllStickers ? STICKER_WORDS.length : unlockedStickers.length) + customWords.length;
 
-  const stickerCount = unlockAllStickers ? STICKER_WORDS.length : unlockedStickers.length;
+  const getWorldTrainLevels = (worldId: WorldId): TrainWordLevel[] => {
+    const base = TRAIN_WORDS.filter((t) => t.worldId === worldId);
+    const custom: TrainWordLevel[] = customWords
+      .filter((cw) => cw.worldId === worldId && cw.word.length >= 2 && cw.word.length <= 10)
+      .map((cw) => ({
+        id: `train_${cw.id}`,
+        wordId: cw.id,
+        worldId: cw.worldId,
+        letters: cw.word.split(''),
+        customWord: cw,
+      }));
+    return [...base, ...custom];
+  };
 
   const worldDoneCount = (worldId: WorldId): { done: number; total: number } => {
     const j = JIGSAW_LEVELS.filter((l) => l.worldId === worldId);
     const o = OBJECT_LEVELS.filter((l) => l.worldId === worldId);
-    const t = TRAIN_WORDS.filter((l) => l.worldId === worldId);
+    const t = getWorldTrainLevels(worldId);
     const done =
       j.filter((l) => completedJigsaws.includes(l.id)).length +
       o.filter((l) => completedObjects.includes(l.id)).length +
@@ -156,6 +108,7 @@ export const App: React.FC = () => {
   return (
     <div className={`app-shell ${themeClass}`}>
       {route.view !== 'train' && <FlatSceneBackdrop variant={sceneVariant} />}
+
       {route.view === 'home' && (
         <>
           <header className="top-bar">
@@ -168,7 +121,7 @@ export const App: React.FC = () => {
 
             <div className="top-bar-group">
               <div className="star-counter" data-testid="star-counter">
-                <IconStar size={22} filled />
+                <IconStar size={20} filled />
                 <span>{starsEarned}</span>
               </div>
               <button
@@ -181,12 +134,25 @@ export const App: React.FC = () => {
                   navigate({ view: 'album' });
                 }}
               >
-                <IconBook size={22} />
+                <IconBook size={20} />
                 <span>
-                  {stickerCount}/{STICKER_WORDS.length}
+                  {stickerCount}/{totalStickers}
                 </span>
               </button>
-              <ParentLockHoldButton onTrigger={() => setParentGateOpen(true)} />
+              <button
+                type="button"
+                className="toy-btn icon-only"
+                data-testid="open-settings-btn"
+                aria-label="Settings"
+                title="设置与版本更新"
+                onClick={() => {
+                  soundEngine.unlock();
+                  void triggerLightHaptic();
+                  setParentGateOpen(true);
+                }}
+              >
+                <IconSettings size={22} />
+              </button>
             </div>
           </header>
 
@@ -241,9 +207,9 @@ export const App: React.FC = () => {
               </button>
               <div className="brand-pill">
                 <span style={{ color: WORLDS[route.worldId].accentColor }}>
-                  {route.worldId === 'ice' ? <IconSnowflake size={24} /> : <IconSun size={24} />}
+                  {route.worldId === 'ice' ? <IconSnowflake size={22} /> : <IconSun size={22} />}
                 </span>
-                <span className="brand-title" style={{ fontSize: 22 }}>
+                <span className="brand-title" style={{ fontSize: 20 }}>
                   {WORLDS[route.worldId].nameZh}
                 </span>
               </div>
@@ -251,7 +217,7 @@ export const App: React.FC = () => {
 
             <div className="top-bar-group">
               <div className="star-counter">
-                <IconStar size={20} filled />
+                <IconStar size={18} filled />
                 <span>{starsEarned}</span>
               </div>
               <button
@@ -259,10 +225,23 @@ export const App: React.FC = () => {
                 className="toy-btn primary-coral"
                 onClick={() => navigate({ view: 'album' })}
               >
-                <IconBook size={22} />
+                <IconBook size={20} />
                 <span>
-                  {stickerCount}/{STICKER_WORDS.length}
+                  {stickerCount}/{totalStickers}
                 </span>
+              </button>
+              <button
+                type="button"
+                className="toy-btn icon-only"
+                aria-label="Settings"
+                title="设置与版本更新"
+                onClick={() => {
+                  soundEngine.unlock();
+                  void triggerLightHaptic();
+                  setParentGateOpen(true);
+                }}
+              >
+                <IconSettings size={20} />
               </button>
             </div>
           </header>
@@ -271,9 +250,9 @@ export const App: React.FC = () => {
           <nav className="mode-tabs" aria-label="Play Modes">
             {(
               [
-                { id: 'jigsaw', label: '拼图', icon: <IconPuzzle size={24} /> },
-                { id: 'objects', label: '找物品', icon: <IconShapes size={24} /> },
-                { id: 'train', label: '小火车', icon: <IconTrain size={24} /> },
+                { id: 'jigsaw', label: '拼图', icon: <IconPuzzle size={22} /> },
+                { id: 'objects', label: '找物品', icon: <IconShapes size={22} /> },
+                { id: 'train', label: '小火车', icon: <IconTrain size={22} /> },
               ] as { id: PlayMode; label: string; icon: React.ReactNode }[]
             ).map((tab) => (
               <button
@@ -357,12 +336,15 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          {/* Mode 3: Letter Word Train Shelf */}
+          {/* Mode 3: Letter Word Train Shelf (Built-in + Parent Custom Words!) */}
           {route.mode === 'train' && (
             <div className="level-grid" data-testid="train-level-grid">
-              {TRAIN_WORDS.filter((t) => t.worldId === route.worldId).map((tw, idx) => {
+              {getWorldTrainLevels(route.worldId).map((tw, idx) => {
                 const done = completedTrains.includes(tw.id);
                 const w = WORDS[tw.wordId];
+                const thumbSrc = tw.customWord
+                  ? tw.customWord.imageDataUrl || customIconDataUrl(tw.customWord.iconId)
+                  : spriteUrl(tw.spriteId ?? tw.wordId);
                 return (
                   <button
                     key={tw.id}
@@ -376,7 +358,11 @@ export const App: React.FC = () => {
                     }}
                   >
                     <div className="level-card-thumb sprite-thumb">
-                      <img src={spriteUrl(tw.spriteId ?? tw.wordId)} alt={w?.display ?? tw.wordId} draggable={false} />
+                      <img
+                        src={thumbSrc}
+                        alt={tw.customWord?.display ?? w?.display ?? tw.wordId}
+                        draggable={false}
+                      />
                       {done && (
                         <span className="completed-ribbon">
                           <IconCheck size={20} />
@@ -387,6 +373,25 @@ export const App: React.FC = () => {
                   </button>
                 );
               })}
+
+              {/* Quick + Add Word Card inside Word Train shelf */}
+              <button
+                type="button"
+                data-testid="train-add-word-card"
+                className="level-card add-word-shelf-card"
+                onClick={() => {
+                  soundEngine.unlock();
+                  void triggerLightHaptic();
+                  setAddWordModalOpen(true);
+                }}
+              >
+                <div className="level-card-thumb sprite-thumb add-word-shelf-thumb">
+                  <span className="add-word-plus-circle">
+                    <IconPlus size={34} />
+                  </span>
+                </div>
+                <div className="level-card-label">添加单词</div>
+              </button>
             </div>
           )}
         </>
@@ -409,6 +414,7 @@ export const App: React.FC = () => {
       {route.view === 'album' && <StickerAlbum />}
 
       <ParentGateModal />
+      <AddWordModal />
       <BedtimeOverlay />
     </div>
   );

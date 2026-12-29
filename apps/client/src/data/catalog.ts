@@ -332,10 +332,10 @@ export const JIGSAW_LEVELS: JigsawLevel[] = [
     image: './assets/scenes/ice_castle.webp',
     rewardStickerId: 'snowflake',
     hotspots: [
-      { wordId: 'castle', x: 0.77, y: 0.26, r: 0.11 },
-      { wordId: 'snowman', x: 0.65, y: 0.76, r: 0.11 },
-      { wordId: 'star', x: 0.28, y: 0.12, r: 0.08 },
-      { wordId: 'snowflake', x: 0.17, y: 0.3, r: 0.09 },
+      { wordId: 'castle', x: 0.75, y: 0.24, r: 0.11 },
+      { wordId: 'snowman', x: 0.59, y: 0.78, r: 0.11 },
+      { wordId: 'star', x: 0.23, y: 0.16, r: 0.08 },
+      { wordId: 'snowflake', x: 0.4, y: 0.12, r: 0.09 },
     ],
   },
   {
@@ -345,10 +345,10 @@ export const JIGSAW_LEVELS: JigsawLevel[] = [
     image: './assets/scenes/ice_sisters.webp',
     rewardStickerId: 'tree',
     hotspots: [
-      { wordId: 'sister', x: 0.55, y: 0.78, r: 0.11 },
-      { wordId: 'tree', x: 0.87, y: 0.44, r: 0.11 },
-      { wordId: 'moon', x: 0.18, y: 0.16, r: 0.09 },
-      { wordId: 'snow', x: 0.12, y: 0.76, r: 0.09 },
+      { wordId: 'sister', x: 0.6, y: 0.78, r: 0.11 },
+      { wordId: 'tree', x: 0.88, y: 0.46, r: 0.11 },
+      { wordId: 'moon', x: 0.22, y: 0.18, r: 0.09 },
+      { wordId: 'snow', x: 0.14, y: 0.8, r: 0.09 },
     ],
   },
   {
@@ -358,10 +358,10 @@ export const JIGSAW_LEVELS: JigsawLevel[] = [
     image: './assets/scenes/ice_dress.webp',
     rewardStickerId: 'ice',
     hotspots: [
-      { wordId: 'crown', x: 0.47, y: 0.13, r: 0.09 },
-      { wordId: 'dress', x: 0.52, y: 0.72, r: 0.11 },
-      { wordId: 'ice', x: 0.12, y: 0.68, r: 0.11 },
-      { wordId: 'bird', x: 0.88, y: 0.68, r: 0.1 },
+      { wordId: 'crown', x: 0.48, y: 0.24, r: 0.09 },
+      { wordId: 'dress', x: 0.5, y: 0.74, r: 0.11 },
+      { wordId: 'ice', x: 0.14, y: 0.72, r: 0.11 },
+      { wordId: 'bird', x: 0.82, y: 0.66, r: 0.1 },
     ],
   },
   {
@@ -371,10 +371,10 @@ export const JIGSAW_LEVELS: JigsawLevel[] = [
     image: './assets/scenes/ice_cocoa.webp',
     rewardStickerId: 'cup',
     hotspots: [
-      { wordId: 'cup', x: 0.53, y: 0.63, r: 0.09 },
-      { wordId: 'cookie', x: 0.44, y: 0.84, r: 0.09 },
-      { wordId: 'gift', x: 0.15, y: 0.73, r: 0.09 },
-      { wordId: 'deer', x: 0.8, y: 0.69, r: 0.11 },
+      { wordId: 'cup', x: 0.46, y: 0.61, r: 0.09 },
+      { wordId: 'cookie', x: 0.34, y: 0.71, r: 0.09 },
+      { wordId: 'gift', x: 0.13, y: 0.68, r: 0.09 },
+      { wordId: 'deer', x: 0.76, y: 0.64, r: 0.11 },
     ],
   },
   // Sunny Backyard (Bluey)
@@ -439,11 +439,11 @@ export const OBJECT_LEVELS: ObjectLevel[] = [
     title: 'Ice Palace Hall',
     backdrop: './assets/scenes/bg_ice_palace.webp',
     slots: [
-      { wordId: 'snowflake', x: 0.26, y: 0.35, scale: 0.14 },
-      { wordId: 'crown', x: 0.145, y: 0.47, scale: 0.14 },
-      { wordId: 'bear', x: 0.49, y: 0.75, scale: 0.22 },
-      { wordId: 'coat', x: 0.86, y: 0.48, scale: 0.2 },
-      { wordId: 'cup', x: 0.88, y: 0.7, scale: 0.13 },
+      { wordId: 'snowflake', x: 0.205, y: 0.33, scale: 0.14 },
+      { wordId: 'crown', x: 0.23, y: 0.5, scale: 0.14 },
+      { wordId: 'bear', x: 0.48, y: 0.78, scale: 0.22 },
+      { wordId: 'coat', x: 0.9, y: 0.43, scale: 0.2 },
+      { wordId: 'cup', x: 0.9, y: 0.72, scale: 0.14 },
     ],
   },
   {
@@ -452,11 +452,11 @@ export const OBJECT_LEVELS: ObjectLevel[] = [
     title: 'Snowy Meadow',
     backdrop: './assets/scenes/bg_ice_forest.webp',
     slots: [
-      { wordId: 'moon', x: 0.22, y: 0.2, scale: 0.16 },
-      { wordId: 'star', x: 0.78, y: 0.2, scale: 0.15 },
-      { wordId: 'tree', x: 0.22, y: 0.5, scale: 0.24 },
-      { wordId: 'snowman', x: 0.47, y: 0.71, scale: 0.22 },
-      { wordId: 'ice', x: 0.8, y: 0.76, scale: 0.17 },
+      { wordId: 'moon', x: 0.22, y: 0.18, scale: 0.16 },
+      { wordId: 'star', x: 0.74, y: 0.16, scale: 0.15 },
+      { wordId: 'tree', x: 0.28, y: 0.58, scale: 0.24 },
+      { wordId: 'snowman', x: 0.52, y: 0.66, scale: 0.22 },
+      { wordId: 'ice', x: 0.72, y: 0.86, scale: 0.18 },
     ],
   },
   {

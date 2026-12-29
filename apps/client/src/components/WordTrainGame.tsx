@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { spriteUrl, TRAIN_WORDS, WORDS } from '../data/catalog';
-import type { WorldId } from '../data/types';
+import { customIconDataUrl } from '../data/customIcons';
+import type { TrainWordLevel, WorldId } from '../data/types';
 import { soundEngine } from '../engine/audio';
 import { shuffleArray } from '../engine/jigsaw';
 import { triggerLightHaptic, triggerSnapHaptic, triggerSuccessHaptic } from '../engine/native';
@@ -146,13 +147,30 @@ const FlatWordWorldSvg: React.FC<{ worldId: WorldId }> = ({ worldId }) => {
 export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex }) => {
   const settings = useGameStore((s) => s.settings);
   const bedtimeActive = useGameStore((s) => s.bedtimeActive);
+  const customWords = useGameStore((s) => s.customWords);
   const navigate = useGameStore((s) => s.navigate);
   const markTrainComplete = useGameStore((s) => s.markTrainComplete);
 
-  const worldWords = useMemo(() => TRAIN_WORDS.filter((t) => t.worldId === worldId), [worldId]);
+  const worldWords = useMemo<TrainWordLevel[]>(() => {
+    const base = TRAIN_WORDS.filter((t) => t.worldId === worldId);
+    const custom: TrainWordLevel[] = customWords
+      .filter((cw) => cw.worldId === worldId && cw.word.length >= 2 && cw.word.length <= 10)
+      .map((cw) => ({
+        id: `train_${cw.id}`,
+        wordId: cw.id,
+        worldId: cw.worldId,
+        letters: cw.word.split(''),
+        customWord: cw,
+      }));
+    return [...base, ...custom];
+  }, [worldId, customWords]);
   const safeIndex = ((wordIndex % worldWords.length) + worldWords.length) % worldWords.length;
   const current = worldWords[safeIndex];
-  const wordEntry = WORDS[current.wordId];
+  const wordEntry = current.customWord ?? WORDS[current.wordId];
+  const currentImageSrc = current.customWord
+    ? current.customWord.imageDataUrl || customIconDataUrl(current.customWord.iconId)
+    : spriteUrl(current.spriteId ?? current.wordId);
+  const isLongWord = current.letters.length >= 5;
 
   const [showHints, setShowHints] = useState(settings.showTrainHints);
   const [filledSlots, setFilledSlots] = useState<(string | null)[]>([]);
@@ -194,18 +212,27 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
     completedRef.current = false;
 
     const clips = [
-      `word_${current.wordId}`,
-      `phrase_${current.wordId}`,
+      ...(current.customWord ? [] : [`word_${current.wordId}`, `phrase_${current.wordId}`]),
       'train_go',
       ...current.letters.map((l) => `letter_${l.toLowerCase()}`),
     ];
     soundEngine.preloadClips(clips);
 
     const t = window.setTimeout(() => {
-      soundEngine.playWord(current.wordId);
+      if (wordEntry) {
+        soundEngine.playAnyWord(
+          {
+            id: current.wordId,
+            word: wordEntry.word,
+            display: wordEntry.display,
+            phrase: wordEntry.phrase,
+          },
+          false,
+        );
+      }
     }, 260);
     return () => window.clearTimeout(t);
-  }, [current]);
+  }, [current, wordEntry]);
 
   const isComplete =
     filledSlots.length === current.letters.length &&
@@ -222,10 +249,20 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
     markTrainComplete(current.id, current.spriteId ?? current.wordId);
 
     const t1 = window.setTimeout(() => {
-      void soundEngine.playVoiceSequence([`word_${current.wordId}`, `phrase_${current.wordId}`]);
+      if (wordEntry) {
+        soundEngine.playAnyWord(
+          {
+            id: current.wordId,
+            word: wordEntry.word,
+            display: wordEntry.display,
+            phrase: wordEntry.phrase,
+          },
+          true,
+        );
+      }
     }, 520);
     return () => window.clearTimeout(t1);
-  }, [isComplete, current.id, current.wordId, current.spriteId, markTrainComplete]);
+  }, [isComplete, current.id, current.wordId, current.spriteId, current.customWord, wordEntry, markTrainComplete]);
 
   const findNextEmptySlotForLetter = (letter: string): number => {
     for (let i = 0; i < current.letters.length; i += 1) {
@@ -384,11 +421,21 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
             onClick={() => {
               soundEngine.unlock();
               void triggerLightHaptic();
-              soundEngine.playWordAndPhrase(current.wordId);
+              if (wordEntry) {
+                soundEngine.playAnyWord(
+                  {
+                    id: current.wordId,
+                    word: wordEntry.word,
+                    display: wordEntry.display,
+                    phrase: wordEntry.phrase,
+                  },
+                  true,
+                );
+              }
             }}
           >
             <img
-              src={spriteUrl(current.spriteId ?? current.wordId)}
+              src={currentImageSrc}
               alt={wordEntry?.display ?? current.wordId}
               className="thought-bubble-sprite"
               draggable={false}
@@ -399,7 +446,7 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
           </button>
 
           {/* Chunky Flat Tactile Letter Tiles Row (Figure 1 signature!) */}
-          <div className={`flat-word-slots ${isComplete ? 'completed' : ''}`}>
+          <div className={`flat-word-slots ${isComplete ? 'completed' : ''} ${isLongWord ? 'long-word' : ''}`}>
             {current.letters.map((expectedLetter, idx) => {
               const placed = filledSlots[idx];
               const isHover = drag?.hoverSlotIdx === idx;
@@ -467,7 +514,7 @@ export const WordTrainGame: React.FC<WordTrainGameProps> = ({ worldId, wordIndex
             </div>
 
             {/* Chunky Tactile Sky-Blue Letter Choice Tiles */}
-            <div className="mascot-letter-tray" data-testid="letter-tray">
+            <div className={`mascot-letter-tray ${isLongWord ? 'long-word-grid' : ''}`} data-testid="letter-tray">
               {blocks.map((block) => {
                 const isUsed = usedUids.includes(block.uid);
                 const isDragging = drag?.uid === block.uid;

@@ -44,4 +44,26 @@ describe('gameStore progress, settings, and eye-care timer', () => {
     expect(useGameStore.getState().bedtimeActive).toBe(false);
     expect(useGameStore.getState().sessionSecondsElapsed).toBe(0);
   });
+
+  it('adds and removes custom words cleanly while persisting sanitized uppercase letters without double-counting stickers', () => {
+    const res = useGameStore.getState().addCustomWord({
+      word: 'panda! 123',
+      display: 'Panda',
+      phrase: 'A cute panda!',
+      worldId: 'bluey',
+      iconId: 'panda',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.word.word).toBe('PANDA');
+    expect(useGameStore.getState().customWords.some((w) => w.id === res.word.id)).toBe(true);
+
+    // Completing a custom word in Word Train must NOT insert custom id into unlockedStickers
+    const beforeUnlocked = useGameStore.getState().unlockedStickers.length;
+    useGameStore.getState().markTrainComplete(`train_${res.word.id}`, res.word.id);
+    expect(useGameStore.getState().unlockedStickers.length).toBe(beforeUnlocked);
+
+    useGameStore.getState().removeCustomWord(res.word.id);
+    expect(useGameStore.getState().customWords.some((w) => w.id === res.word.id)).toBe(false);
+  });
 });

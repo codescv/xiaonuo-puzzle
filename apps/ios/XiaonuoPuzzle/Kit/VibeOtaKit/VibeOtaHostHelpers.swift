@@ -14,6 +14,7 @@ public enum VibeOtaHostHelpers {
     "notifyAppReady",
     "sync",
     "getStatus",
+    "applyUpdate",
     "resetToBundled",
   ]
 
