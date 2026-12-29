@@ -92,8 +92,7 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
     soundEngine.preloadClips([...clips, 'praise_1', 'praise_2', 'praise_3']);
   }, [level]);
 
-  // Reset puzzle when level or pieceCount changes
-  useEffect(() => {
+  const resetPuzzleState = useCallback(() => {
     setPlacedIds([]);
     setDrag(null);
     setHintPieceId(null);
@@ -103,7 +102,12 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
     setCelebrating(false);
     completedRef.current = false;
     lastActivityRef.current = Date.now();
-  }, [level.id, pieceCount]);
+  }, []);
+
+  // Reset puzzle when level or pieceCount changes
+  useEffect(() => {
+    resetPuzzleState();
+  }, [level.id, pieceCount, resetPuzzleState]);
 
   // Load image
   useEffect(() => {
@@ -344,21 +348,23 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
             <IconBack size={26} />
           </button>
 
-          {/* Star difficulty selector */}
-          <div className="top-bar-group" role="group" aria-label="Puzzle Pieces">
+          {/* Compact flat segmented difficulty selector — never clips on narrow portrait screens */}
+          <div className="diff-segmented" role="group" aria-label="Puzzle Pieces">
             {DIFFICULTIES.map((d) => (
               <button
                 key={d.size}
                 type="button"
                 data-testid={`difficulty-${d.size}`}
-                className={`toy-btn diff-btn ${pieceCount === d.size ? (level.worldId === 'ice' ? 'primary-ice' : 'primary-bluey') : ''}`}
+                className={`diff-seg-btn ${pieceCount === d.size ? `active ${level.worldId}` : ''}`}
                 onClick={() => {
+                  soundEngine.unlock();
+                  void triggerLightHaptic();
+                  resetPuzzleState();
                   setPieceCount(d.size);
                   setDefaultPieces(d.size);
                 }}
               >
-                <IconStar size={18} filled />
-                <span>{d.size}</span>
+                {d.size}
               </button>
             ))}
           </div>
@@ -379,15 +385,7 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
             type="button"
             className="toy-btn icon-only"
             aria-label="Restart Puzzle"
-            onClick={() => {
-              setPlacedIds([]);
-              setDrag(null);
-              setDiscoveredWords([]);
-              setActiveBannerWord(null);
-              setCelebrating(false);
-              completedRef.current = false;
-              lastActivityRef.current = Date.now();
-            }}
+            onClick={resetPuzzleState}
           >
             <IconRefresh size={22} />
           </button>
@@ -493,59 +491,31 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
                   );
                 })}
 
-              {/* Interactive Word Theater Hotspots after completion! */}
+              {/* Interactive Word Theater Hotspots — petite flat pins that never obscure art */}
               {isComplete &&
                 level.hotspots.map((spot) => {
                   const done = discoveredWords.includes(spot.wordId);
+                  const isActive = activeBannerWord === spot.wordId;
                   return (
                     <button
                       key={spot.wordId}
                       type="button"
                       data-testid={`hotspot-${spot.wordId}`}
-                      className={`hotspot-btn ${done ? 'discovered' : ''}`}
+                      className={`hotspot-btn ${done ? 'discovered' : ''} ${isActive ? 'active-spot' : ''}`}
                       style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%` }}
                       aria-label={WORDS[spot.wordId]?.display ?? spot.wordId}
                       onClick={() => handleHotspotTap(spot.wordId)}
                     >
-                      {done ? <IconCheck size={28} /> : <IconSparkle size={28} />}
+                      {done ? <IconCheck size={18} /> : <IconStar size={18} filled />}
                     </button>
                   );
                 })}
-
-              {/* Floating spoken English word card */}
-              {isComplete && bannerWordEntry && (
-                <button
-                  type="button"
-                  className="floating-word-banner"
-                  data-testid="word-banner"
-                  onClick={() => soundEngine.playWordAndPhrase(bannerWordEntry.id)}
-                >
-                  <span
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: '50%',
-                      background: '#fef08a',
-                      color: '#b45309',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <IconSpeaker size={24} />
-                  </span>
-                  <div style={{ textAlign: 'left' }}>
-                    <div className="floating-word-text">{bannerWordEntry.word}</div>
-                    <div className="floating-word-phrase">{bannerWordEntry.phrase}</div>
-                  </div>
-                </button>
-              )}
             </div>
           </div>
         </div>
 
-        {/* Piece Tray (or Word Progress Card once complete) */}
-        <div className="tray-panel">
+        {/* Piece Tray (or Responsive Flat Word Theater Panel once complete) */}
+        <div className={`tray-panel ${isComplete ? 'theater-mode' : ''}`}>
           {!isComplete ? (
             <div className="tray-grid" data-testid="jigsaw-tray">
               {trayOrder.map((spec) => {
@@ -577,36 +547,58 @@ export const JigsawGame: React.FC<JigsawGameProps> = ({ level }) => {
               })}
             </div>
           ) : (
-            <div
-              style={{
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 14,
-                padding: 8,
-                textAlign: 'center',
-              }}
-            >
-              <div style={{ color: '#f59e0b' }}>
-                <IconSparkle size={44} />
+            <div className="theater-panel" data-testid="word-theater-panel">
+              <div className="theater-header">
+                <span className="theater-title">
+                  <IconSparkle size={20} />
+                  <span>Tap the Stars!</span>
+                </span>
+                <span className="theater-progress-pill">
+                  {discoveredWords.length} / {level.hotspots.length}
+                </span>
               </div>
-              <div style={{ fontSize: 22, fontWeight: 700 }}>Tap the Stars!</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+
+              {/* Dedicated non-occluding active spoken word banner */}
+              {bannerWordEntry ? (
+                <button
+                  type="button"
+                  className="theater-active-word"
+                  data-testid="word-banner"
+                  onClick={() => soundEngine.playWordAndPhrase(bannerWordEntry.id)}
+                >
+                  <span className="theater-speaker-badge">
+                    <IconSpeaker size={20} />
+                  </span>
+                  <div className="theater-active-copy">
+                    <div className="theater-active-title">{bannerWordEntry.word}</div>
+                    <div className="theater-active-phrase">{bannerWordEntry.phrase}</div>
+                  </div>
+                </button>
+              ) : (
+                <div className="theater-prompt-hint">
+                  <IconStar size={18} filled />
+                  <span>Tap a star or word to hear English!</span>
+                </div>
+              )}
+
+              {/* Uniform responsive grid of full, unclipped word chips */}
+              <div className="theater-word-grid">
                 {level.hotspots.map((spot) => {
                   const w = WORDS[spot.wordId];
                   const done = discoveredWords.includes(spot.wordId);
+                  const isActive = activeBannerWord === spot.wordId;
                   return (
                     <button
                       key={spot.wordId}
                       type="button"
-                      className={`toy-btn ${done ? 'primary-mint' : ''}`}
-                      style={{ width: '100%', minHeight: 46, fontSize: 17 }}
+                      data-testid={`theater-word-${spot.wordId}`}
+                      className={`theater-word-btn ${done ? 'discovered' : ''} ${isActive ? 'active' : ''}`}
                       onClick={() => handleHotspotTap(spot.wordId)}
                     >
-                      <IconSpeaker size={20} />
-                      <span>{w?.word ?? spot.wordId.toUpperCase()}</span>
+                      <span className="theater-word-icon">
+                        {done ? <IconCheck size={16} /> : <IconSpeaker size={16} />}
+                      </span>
+                      <span className="theater-word-label">{w?.word ?? spot.wordId.toUpperCase()}</span>
                     </button>
                   );
                 })}

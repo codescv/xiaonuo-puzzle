@@ -259,7 +259,7 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
                         draggable={false}
                         style={{
                           filter: isNear
-                            ? 'brightness(0) invert(1) opacity(0.85) drop-shadow(0 0 12px #f59e0b)'
+                            ? 'brightness(0) invert(1) opacity(0.88) drop-shadow(0 0 12px #f59e0b)'
                             : undefined,
                         }}
                       />
@@ -267,40 +267,35 @@ export const ObjectGame: React.FC<ObjectGameProps> = ({ level }) => {
                   </div>
                 );
               })}
-
-              {activeWord && (
-                <button
-                  type="button"
-                  className="floating-word-banner"
-                  data-testid="object-word-banner"
-                  onClick={() => soundEngine.playWordAndPhrase(activeWord.id)}
-                >
-                  <span
-                    style={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: '50%',
-                      background: '#fef08a',
-                      color: '#b45309',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <IconSpeaker size={22} />
-                  </span>
-                  <div style={{ textAlign: 'left' }}>
-                    <div className="floating-word-text">{activeWord.word}</div>
-                    <div className="floating-word-phrase">{activeWord.phrase}</div>
-                  </div>
-                </button>
-              )}
             </div>
           </div>
         </div>
 
-        <div className="tray-panel">
-          <div className="tray-grid" data-testid="object-tray">
+        <div className="tray-panel object-tray-panel">
+          {/* Dedicated non-occluding word bar — NEVER covers any object on the scene */}
+          {activeWord ? (
+            <button
+              type="button"
+              className="object-word-strip"
+              data-testid="object-word-banner"
+              onClick={() => soundEngine.playWordAndPhrase(activeWord.id)}
+            >
+              <span className="theater-speaker-badge">
+                <IconSpeaker size={20} />
+              </span>
+              <div className="theater-active-copy">
+                <div className="theater-active-title">{activeWord.word}</div>
+                <div className="theater-active-phrase">{activeWord.phrase}</div>
+              </div>
+            </button>
+          ) : (
+            <div className="theater-prompt-hint object-prompt-hint">
+              <IconSparkle size={18} />
+              <span>Drag each item to its spot!</span>
+            </div>
+          )}
+
+          <div className="tray-grid object-tray-grid" data-testid="object-tray">
             {traySlots.map((slot) => {
               const placed = placedIds.includes(slot.wordId);
               const dragging = drag?.wordId === slot.wordId;

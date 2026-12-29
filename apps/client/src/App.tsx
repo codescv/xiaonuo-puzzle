@@ -13,6 +13,7 @@ import { soundEngine } from './engine/audio';
 import { confirmOtaBootIfNative, triggerLightHaptic } from './engine/native';
 import { useGameStore } from './store/gameStore';
 import { BedtimeOverlay } from './components/BedtimeOverlay';
+import { FlatSceneBackdrop, type FlatSceneVariant } from './components/FlatSceneBackdrop';
 import {
   IconBack,
   IconBook,
@@ -122,20 +123,22 @@ export const App: React.FC = () => {
     return () => window.clearInterval(id);
   }, [tickTimer]);
 
-  const themeClass = (() => {
-    if (route.view === 'home') return 'theme-home';
-    if (route.view === 'album') return 'theme-album';
-    if (route.view === 'world' || route.view === 'train') return `theme-${route.worldId}`;
+  const sceneVariant: FlatSceneVariant = (() => {
+    if (route.view === 'home') return 'home';
+    if (route.view === 'album') return 'album';
+    if (route.view === 'world' || route.view === 'train') return route.worldId;
     if (route.view === 'jigsaw') {
       const lv = JIGSAW_LEVELS.find((l) => l.id === route.levelId);
-      return lv ? `theme-${lv.worldId}` : 'theme-ice';
+      return lv ? lv.worldId : 'ice';
     }
     if (route.view === 'objects') {
       const lv = OBJECT_LEVELS.find((l) => l.id === route.levelId);
-      return lv ? `theme-${lv.worldId}` : 'theme-ice';
+      return lv ? lv.worldId : 'ice';
     }
-    return 'theme-home';
+    return 'home';
   })();
+
+  const themeClass = `theme-${sceneVariant}`;
 
   const stickerCount = unlockAllStickers ? STICKER_WORDS.length : unlockedStickers.length;
 
@@ -152,6 +155,7 @@ export const App: React.FC = () => {
 
   return (
     <div className={`app-shell ${themeClass}`}>
+      {route.view !== 'train' && <FlatSceneBackdrop variant={sceneVariant} />}
       {route.view === 'home' && (
         <>
           <header className="top-bar">

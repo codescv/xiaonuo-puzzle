@@ -5,8 +5,8 @@ import UIKit
 public final class AppPlugin: CapacitorPlugin {
   public static let appName = "小诺拼拼宝"
   public static let defaultBundleId = "dev.xiaonuopuzzle.app"
-  public static let fallbackVersion = "0.1.0"
-  public static let fallbackBuild = "1"
+  public static let fallbackVersion = "0.2.0"
+  public static let fallbackBuild = "2"
 
   private var observers: [NSObjectProtocol] = []
 

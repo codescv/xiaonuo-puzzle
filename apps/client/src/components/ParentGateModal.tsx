@@ -3,7 +3,7 @@ import type { JigsawGridSize } from '../data/types';
 import { readPassiveOtaStatus, type OtaStatusInfo } from '../engine/native';
 import { useGameStore } from '../store/gameStore';
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 
 export const ParentGateModal: React.FC = () => {
   const open = useGameStore((s) => s.parentGateOpen);
