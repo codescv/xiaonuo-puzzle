@@ -48,6 +48,8 @@ export const AddWordModal: React.FC = () => {
   const [tab, setTab] = useState<'add' | 'list'>('add');
   const [rawWord, setRawWord] = useState('');
   const [rawPhrase, setRawPhrase] = useState('');
+  const [wordManuallyEdited, setWordManuallyEdited] = useState(false);
+  const [phraseManuallyEdited, setPhraseManuallyEdited] = useState(false);
   const [worldId, setWorldId] = useState<WorldId>('bluey');
   const [iconId, setIconId] = useState<string>('panda');
   const [imageDataUrl, setImageDataUrl] = useState<string | undefined>(undefined);
@@ -58,6 +60,8 @@ export const AddWordModal: React.FC = () => {
   useEffect(() => {
     if (!open) {
       setNotice(null);
+      setWordManuallyEdited(false);
+      setPhraseManuallyEdited(false);
     }
   }, [open]);
 
@@ -101,6 +105,8 @@ export const AddWordModal: React.FC = () => {
     void triggerSuccessHaptic();
     setRawWord('');
     setRawPhrase('');
+    setWordManuallyEdited(false);
+    setPhraseManuallyEdited(false);
     setImageDataUrl(undefined);
     setNotice({ text: `已添加单词 ${result.word.word}！已同步到贴纸本、听音找词和小火车` });
     setTab('list');
@@ -173,7 +179,10 @@ export const AddWordModal: React.FC = () => {
                     placeholder="例如: PANDA, MAMA, MILK"
                     maxLength={12}
                     value={rawWord}
-                    onChange={(e) => setRawWord(e.target.value)}
+                    onChange={(e) => {
+                      setRawWord(e.target.value);
+                      setWordManuallyEdited(e.target.value.trim().length > 0);
+                    }}
                   />
                 </label>
                 <label className="add-word-label">
@@ -185,7 +194,10 @@ export const AddWordModal: React.FC = () => {
                     placeholder="例如: A cute little panda!"
                     maxLength={60}
                     value={rawPhrase}
-                    onChange={(e) => setRawPhrase(e.target.value)}
+                    onChange={(e) => {
+                      setRawPhrase(e.target.value);
+                      setPhraseManuallyEdited(e.target.value.trim().length > 0);
+                    }}
                   />
                 </label>
               </div>
@@ -275,9 +287,21 @@ export const AddWordModal: React.FC = () => {
                       void triggerLightHaptic();
                       setImageDataUrl(undefined);
                       setIconId(icon.id);
-                      if (!rawWord.trim()) {
+                      const trimmedWord = rawWord.trim().toUpperCase();
+                      const trimmedPhrase = rawPhrase.trim();
+                      const isPresetWord =
+                        !trimmedWord ||
+                        CUSTOM_STICKER_ICONS.some((i) => i.suggestedWord === trimmedWord);
+                      const isPresetPhrase =
+                        !trimmedPhrase ||
+                        CUSTOM_STICKER_ICONS.some((i) => i.suggestedPhrase === trimmedPhrase);
+                      if (!wordManuallyEdited || isPresetWord) {
                         setRawWord(icon.suggestedWord);
+                        setWordManuallyEdited(false);
+                      }
+                      if (!phraseManuallyEdited || isPresetPhrase) {
                         setRawPhrase(icon.suggestedPhrase);
+                        setPhraseManuallyEdited(false);
                       }
                     }}
                   >

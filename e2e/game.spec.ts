@@ -95,8 +95,15 @@ test.describe('小诺拼拼宝 v0.3.0 — iPad Landscape (1180x820) Full Flow', 
 
     await page.getByTestId('album-add-word-btn').click();
     await expect(page.getByTestId('add-word-modal')).toBeVisible();
+    await page.getByTestId('custom-icon-bunny').click();
+    await expect(page.getByTestId('custom-word-input')).toHaveValue('BUNNY');
+    await expect(page.getByTestId('custom-phrase-input')).toHaveValue('A soft fluffy bunny!');
+    await page.getByTestId('custom-icon-butterfly').click();
+    await expect(page.getByTestId('custom-word-input')).toHaveValue('BUTTERFLY');
+    await expect(page.getByTestId('custom-phrase-input')).toHaveValue('A pretty butterfly!');
     await page.getByTestId('custom-icon-panda').click();
     await expect(page.getByTestId('custom-word-input')).toHaveValue('PANDA');
+    await expect(page.getByTestId('custom-phrase-input')).toHaveValue('A cute little panda!');
     await page.waitForTimeout(150);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/ipad_07_add_word_modal.png` });
     await page.getByTestId('save-custom-word-btn').click();

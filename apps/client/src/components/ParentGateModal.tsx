@@ -10,7 +10,7 @@ import {
 import { useGameStore } from '../store/gameStore';
 import { IconDownload, IconPlus } from './Icons';
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.3.1';
 
 export const ParentGateModal: React.FC = () => {
   const open = useGameStore((s) => s.parentGateOpen);
